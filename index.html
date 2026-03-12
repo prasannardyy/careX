@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>careX – Smart Safety Companion</title>
+  <meta name="description" content="A smart safety companion app designed for elderly people to stay safe and contact family during emergencies." />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- ===== ALARM SOUND ===== -->
+  <audio id="alarmSound" src="alarm.mp3" preload="auto" loop></audio>
+
+  <!-- ===== AUTHENTICATION VIEW ===== -->
+  <div id="auth-container" class="auth-wrapper">
+    <div class="card auth-card">
+      <div class="auth-icon">🛡️</div>
+      <h2 class="card-title">careX</h2>
+      <p class="card-desc">Please log in to access your dashboard safely.</p>
+      
+      <div class="form-group">
+        <label class="form-label" for="authEmail">Email Address</label>
+        <input class="form-input" type="email" id="authEmail" placeholder="e.g. user@family.com" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="authPassword">Password</label>
+        <input class="form-input" type="password" id="authPassword" placeholder="••••••••" />
+      </div>
+      
+      <div style="text-align: right; margin-bottom: 15px;">
+        <a href="#" class="auth-link" onclick="handleForgotPassword(event)">Forgot Password?</a>
+      </div>
+      
+      <button class="btn-primary" onclick="handleLogin()">🔒 Secure Login</button>
+      <button class="btn-secondary" onclick="handleSignup()" style="margin-top: 12px;">📝 Create Account</button>
+      
+      <div class="auth-divider"><span>OR</span></div>
+      
+      <button class="btn-google" onclick="handleGoogleLogin()">
+        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google Logo" />
+        Sign in with Google
+      </button>
+
+    </div>
+  </div>
+
+  <!-- ===== FULL APPLICATION (Hidden Until Auth) ===== -->
+  <div id="app-container" class="hidden">
+
+    <!-- ===== STATUS BAR ===== -->
+  <div class="status-bar" id="statusBar">
+    <span class="status-dot"></span>
+    <span>System Active – Monitoring Safety</span>
+  </div>
+
+  <!-- ===== HEADER ===== -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-icon">🛡️</div>
+      <div>
+        <h1 class="app-title">careX</h1>
+        <p class="app-subtitle">Smart Safety Companion</p>
+      </div>
+      <button class="logout-btn" onclick="handleLogout()" title="Sign Out">Log Out</button>
+    </div>
+  </header>
+
+  <!-- ===== NAVIGATION TABS ===== -->
+  <nav class="tab-nav" role="navigation" aria-label="Main navigation">
+    <button class="tab-btn active" id="tab-home"     onclick="showPage('home')"      aria-label="Home">🏠 Home</button>
+    <button class="tab-btn"        id="tab-medicine" onclick="showPage('medicine')"  aria-label="Medicine">💊 Medicine</button>
+    <button class="tab-btn"        id="tab-emergency"onclick="showPage('emergency')" aria-label="Emergency">🚨 Emergency</button>
+    <button class="tab-btn"        id="tab-contacts" onclick="showPage('contacts')"  aria-label="Contacts">📞 Contacts</button>
+    <button class="tab-btn"        id="tab-caregiver"onclick="showPage('caregiver')" aria-label="Caregiver">🩺 Caregiver</button>
+    <button class="tab-btn"        id="tab-bot"      onclick="showPage('bot')"       aria-label="Assistant">🤖 Assistant</button>
+  </nav>
+
+  <!-- ===== MAIN CONTENT ===== -->
+  <main class="app-main">
+
+    <!-- ==================== HOME PAGE ==================== -->
+    <section class="page active" id="page-home">
+
+      <!-- SOS Button -->
+      <div class="sos-area">
+        <p class="section-label">EMERGENCY</p>
+        <button class="sos-button" id="sosBtn" onclick="handleSOS()" aria-label="Emergency SOS">
+          🚨<br/>SOS
+        </button>
+        <p class="sos-hint">Press for Emergency Alert</p>
+      </div>
+
+      <!-- Quick Contacts -->
+      <div class="card">
+        <h2 class="card-title">📞 Quick Contacts</h2>
+        <div class="contact-grid">
+          <button class="contact-btn son"      onclick="makeCall('Son',      '👨')" id="callSon">
+            👨<br/>Call Son
+          </button>
+          <button class="contact-btn daughter" onclick="makeCall('Daughter', '👩')" id="callDaughter">
+            👩<br/>Call Daughter
+          </button>
+          <button class="contact-btn doctor"   onclick="makeCall('Doctor',   '👨‍⚕️')" id="callDoctor">
+            👨‍⚕️<br/>Call Doctor
+          </button>
+        </div>
+      </div>
+
+      <!-- Medicine Quick View -->
+      <div class="card">
+        <h2 class="card-title">💊 Today's Medicines</h2>
+        <div id="homeReminders">
+          <p class="empty-note">No reminders saved yet.<br/>Go to 💊 Medicine tab to add.</p>
+        </div>
+        <button class="btn-secondary" onclick="showPage('medicine')">Manage Medicines →</button>
+      </div>
+
+      <!-- Location Share -->
+      <div class="card">
+        <h2 class="card-title">📍 Location</h2>
+        <button class="btn-location" id="shareLocationBtn" onclick="shareLocation()">
+          📍 Share My Location
+        </button>
+        <div id="locationResult" class="location-result hidden"></div>
+      </div>
+
+    </section><!-- /home -->
+
+    <!-- ==================== MEDICINE PAGE ==================== -->
+    <section class="page" id="page-medicine">
+      <div class="card">
+        <h2 class="card-title">💊 Add Medicine Reminder</h2>
+        <div class="form-group">
+          <label class="form-label" for="medName">Medicine Name</label>
+          <input class="form-input" type="text" id="medName" placeholder="e.g. Aspirin, Metformin…" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="medDate">Reminder Date</label>
+          <input class="form-input" type="date" id="medDate" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="medTime">Reminder Time</label>
+          <input class="form-input" type="time" id="medTime" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="medDose">Dosage (optional)</label>
+          <input class="form-input" type="text" id="medDose" placeholder="e.g. 1 tablet, 5ml…" />
+        </div>
+        <button class="btn-primary" onclick="addMedicine()" id="saveMedBtn">💾 Save Reminder</button>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">📋 Saved Reminders</h2>
+        <div id="medicineList">
+          <p class="empty-note">No medicines added yet.</p>
+        </div>
+      </div>
+
+      <div class="med-notification hidden" id="medNotification">
+        <span class="notif-icon">🔔</span>
+        <span id="medNotifText">Time to take your medicine!</span>
+      </div>
+    </section><!-- /medicine -->
+
+    <!-- ==================== EMERGENCY PAGE ==================== -->
+    <section class="page" id="page-emergency">
+      <div class="sos-area">
+        <p class="section-label">EMERGENCY ALERT</p>
+        <button class="sos-button" onclick="handleSOS()" aria-label="Emergency SOS">
+          🚨<br/>SOS
+        </button>
+        <p class="sos-hint">Press to send Emergency Alert</p>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">📍 My Location</h2>
+        <button class="btn-location" onclick="shareLocation()" id="emergLocBtn">
+          📍 Get My Location
+        </button>
+        <div id="emergencyLocation" class="location-result hidden"></div>
+      </div>
+
+      <div class="card" id="alertHistoryCard">
+        <h2 class="card-title">🕑 Alert History</h2>
+        <div id="alertHistory">
+          <p class="empty-note">No alerts sent yet.</p>
+        </div>
+      </div>
+    </section><!-- /emergency -->
+
+    <!-- ==================== CONTACTS PAGE ==================== -->
+    <section class="page" id="page-contacts">
+      <div class="card">
+        <h2 class="card-title">📞 Family &amp; Care Contacts</h2>
+        <p class="card-desc">Tap a button to call your contact instantly.</p>
+
+        <button class="contact-large son" id="contactBtnSon" onclick="makeCall('Son', '👨')" aria-label="Call Son">
+          <span class="contact-avatar">👨</span>
+          <div>
+            <div class="contact-name" id="contactNameSon">Son</div>
+            <div class="contact-sub" id="contactSubSon">Family Member</div>
+          </div>
+          <span class="call-icon">📞</span>
+        </button>
+
+        <button class="contact-large daughter" onclick="makeCall('Daughter', '👩')" aria-label="Call Daughter">
+          <span class="contact-avatar">👩</span>
+          <div>
+            <div class="contact-name">Daughter</div>
+            <div class="contact-sub">Family Member</div>
+          </div>
+          <span class="call-icon">📞</span>
+        </button>
+
+        <button class="contact-large doctor" onclick="makeCall('Doctor', '👨‍⚕️')" aria-label="Call Doctor">
+          <span class="contact-avatar">👨‍⚕️</span>
+          <div>
+            <div class="contact-name">Doctor</div>
+            <div class="contact-sub">Medical Care</div>
+          </div>
+          <span class="call-icon">📞</span>
+        </button>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">🆘 Emergency Numbers</h2>
+        <div class="emergency-numbers">
+          <div class="emrg-num"><span>🚑 Ambulance</span><strong>102</strong></div>
+          <div class="emrg-num"><span>🚒 Fire</span><strong>101</strong></div>
+          <div class="emrg-num"><span>🚔 Police</span><strong>100</strong></div>
+          <div class="emrg-num"><span>🆘 Helpline</span><strong>112</strong></div>
+        </div>
+      </div>
+    </section><!-- /contacts -->
+
+    <!-- ==================== CAREGIVER PAGE ==================== -->
+    <section class="page" id="page-caregiver">
+      
+      <!-- L O G I N   V I E W -->
+      <div id="caregiverLoginView" class="card">
+        <h2 class="card-title">🩺 Caregiver Login</h2>
+        <p class="card-desc">Please enter your PIN to manage the caregiver dashboard.</p>
+        <div class="form-group">
+          <label class="form-label" for="caregiverPin">Enter PIN (hint: 1234)</label>
+          <input class="form-input" type="password" id="caregiverPin" placeholder="****" inputmode="numeric" />
+        </div>
+        <button class="btn-primary" onclick="loginCaregiver()">🔓 Unlock Dashboard</button>
+      </div>
+
+      <!-- D A S H B O A R D   V I E W -->
+      <div id="caregiverDashboardView" class="hidden">
+        <div class="card">
+          <h2 class="card-title">⚙️ Caregiver Settings</h2>
+          <p class="card-desc">This information modifies how the system responds during an emergency.</p>
+          
+          <div class="form-group">
+            <label class="form-label" for="cgName">Caregiver Name</label>
+            <input class="form-input" type="text" id="cgName" placeholder="e.g. Sarah Smith" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cgPhone">Phone Number</label>
+            <input class="form-input" type="tel" id="cgPhone" placeholder="e.g. +1 555-1234" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cgEmail">Email Address</label>
+            <input class="form-input" type="email" id="cgEmail" placeholder="e.g. sarah@example.com" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cgEmergContact">Alternate Emergency Contact</label>
+            <input class="form-input" type="tel" id="cgEmergContact" placeholder="e.g. +1 555-9876" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cgRelation">Relationship to Patient</label>
+            <input class="form-input" type="text" id="cgRelation" placeholder="e.g. Daughter, Hired Nurse" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cgAddress">Caregiver Address</label>
+            <input class="form-input" type="text" id="cgAddress" placeholder="e.g. 123 Main St..." />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cgNotes">Medical Notes / Critical Instructions</label>
+            <textarea class="form-input" id="cgNotes" rows="3" placeholder="e.g. Allergic to Penicillin..."></textarea>
+          </div>
+          
+          <button class="btn-primary" onclick="saveCaregiver()">💾 Save Settings</button>
+          <button class="btn-secondary" onclick="logoutCaregiver()" style="margin-top:12px;">🔒 Lock Dashboard</button>
+        </div>
+      </div>
+
+    </section><!-- /caregiver -->
+
+    <!-- ==================== AI ASSISTANT PAGE ==================== -->
+    <section class="page" id="page-bot">
+      
+      <!-- C H A T   V I E W -->
+      <div id="botChatView" style="display: flex; flex-direction: column; height: calc(100vh - 200px);">
+        
+        <div class="chat-header">
+          <h2 class="card-title" style="margin: 0; font-size: 1.1rem;">🤖 Safety Assistant</h2>
+        </div>
+
+        <div class="chat-history" id="chatHistoryBox">
+          <div class="chat-bubble bot">
+            Hello! I am your intelligent careX assistant. You can ask me questions about using this app, how to stay safe, or general health tips. How can I help you today?
+          </div>
+        </div>
+
+        <div class="chat-input-area">
+          <input type="text" id="chatInput" class="chat-input" placeholder="Type your question here..." onkeypress="handleChatEnter(event)" />
+          <button class="chat-send" onclick="sendChatMessage()" id="chatSendBtn" aria-label="Send message">💬</button>
+        </div>
+
+      </div>
+
+    </section><!-- /bot -->
+
+  </main>
+
+  <!-- ===== FOOTER ===== -->
+  <footer class="app-footer">
+    <p>Designed to improve elderly safety and independence.</p>
+    <p class="footer-year">© 2026 careX</p>
+  </footer>
+
+  <!-- ===== MODALS ===== -->
+
+  <!-- SOS Modal -->
+  <div class="modal-overlay hidden" id="sosModal" role="dialog" aria-modal="true" aria-label="SOS alert sent">
+    <div class="modal-box sos-modal">
+      <div class="modal-icon spin">🚨</div>
+      <h2 class="modal-title">Emergency Alert Sent!</h2>
+      <p class="modal-desc">Your family and caregiver have been notified.<br/>Help is on the way.</p>
+      <div id="sosLocation" class="sos-location-box hidden"></div>
+      <div class="modal-actions">
+        <button class="btn-primary" onclick="closeModal('sosModal')">✅ OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Call Modal -->
+  <div class="modal-overlay hidden" id="callModal" role="dialog" aria-modal="true" aria-label="Calling">
+    <div class="modal-box call-modal">
+      <div class="call-ripple">
+        <span class="call-avatar" id="callAvatar">👨</span>
+      </div>
+      <p class="call-status">Calling…</p>
+      <h2 class="modal-title" id="callName">Son</h2>
+      <div class="modal-actions">
+        <button class="btn-danger" onclick="endCall()">📵 End Call</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div class="toast hidden" id="toast" role="alert" aria-live="polite"></div>
+
+  </div><!-- /app-container -->
+
+  <!-- ===== FIREBASE COMPAT SDKs ===== -->
+  <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore-compat.js"></script>
+
+  <script src="app.js"></script>
+</body>
+</html>
